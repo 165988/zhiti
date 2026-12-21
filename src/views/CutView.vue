@@ -12,11 +12,15 @@ import {
   Scissors,
   Sparkles,
   Trash2,
+  Type,
   ZoomIn,
   ZoomOut
 } from 'lucide-vue-next'
 import { canvasToDataUrl, composeDataUrls, cropCanvas } from '../utils/image'
+import PaperTitleDialog from '../components/papers/PaperTitleDialog.vue'
 import { getPaperSource, type PaperSource } from '../utils/source'
+import { applyTitleOverride, isPaperTitleEditable } from '../utils/paperTitle'
+import { usePaperTitleStore } from '../stores/paperTitle'
 import { addPendingAnswer, aiRoute, createQuestion, removePendingAnswer, state, ui } from '../store'
 import { toast } from '../composables/toast'
 import { isTypingTarget } from '../utils/dom'
@@ -52,6 +56,10 @@ let loadToken = 0
 let resizeObserver: ResizeObserver | null = null
 
 const paper = computed(() => state.papers.find((p) => p.id === ui.activePaperId))
+const titleStore = usePaperTitleStore()
+const titleDialogOpen = ref(false)
+const titleOverride = computed(() => (paper.value ? titleStore.get(paper.value.id) : undefined))
+const canEditTitle = computed(() => !!paper.value && isPaperTitleEditable(paper.value))
 const paperQuestions = computed(() => state.questions.filter((q) => q.paper_id === ui.activePaperId))
 const pageQuestions = computed(() => questionRegionsOnPage())
 /** 当前试卷由哪些文件组成；下拉在这些文件之间切换 */
@@ -117,6 +125,7 @@ async function renderPreview() {
   try {
     const canvas = await document.renderPage(page.value, displayWidth.value * 1.5)
     if (token !== renderToken) return
+    applyTitleOverride(canvas, titleOverride.value, page.value)
     pageImage.value = canvasToDataUrl(canvas, 0.94)
   } catch {
     if (token === renderToken) toast('页面预览渲染失败', 'error')
@@ -140,6 +149,8 @@ async function loadDocument() {
   loadError.value = ''
   try {
     const document = await getPaperSource(paperId)
+    if (token !== loadToken) return
+    await titleStore.load()
     if (token !== loadToken) return
     doc.value = document
     pageCount.value = document.pageCount
@@ -289,6 +300,11 @@ function clearPending() {
   regionMenuOpen.value = false
 }
 
+/** 大标题保存/恢复后：页面预览（与后续裁剪）立即按新标题重绘 */
+function onTitleSaved(): void {
+  if (doc.value) void renderPreview()
+}
+
 /** 重新夹取操作条位置：滚动、换页、缩放、图片解码完成后调用 */
 function bumpLayout(): void {
   placeActionBar()
@@ -353,6 +369,7 @@ async function buildImage(regions: Region[]): Promise<string> {
     if (!canvas) {
       canvas = await source.renderPage(region.page, 1600)
       pageCanvases.set(region.page, canvas)
+      applyTitleOverride(canvas, titleOverride.value, region.page)
     }
     parts.push(canvasToDataUrl(cropCanvas(canvas, region)))
   }
@@ -558,6 +575,15 @@ onBeforeUnmount(() => {
 
         <div class="toolbar-spacer" />
 
+        <button
+          v-if="canEditTitle"
+          class="btn btn-sm"
+          title="修改原卷大标题并导出整卷 PDF"
+          @click="titleDialogOpen = true"
+        >
+          <Type :size="13" /> 大标题
+        </button>
+
         <button class="btn btn-ghost btn-icon" title="快捷键与操作说明（?）" @click="ui.helpOpen = true">
           <HelpCircle :size="15" />
         </button>
@@ -719,6 +745,13 @@ onBeforeUnmount(() => {
         </div>
       </div>
     </div>
+
+    <PaperTitleDialog
+      v-if="titleDialogOpen && paper"
+      :paper="paper"
+      @close="titleDialogOpen = false"
+      @saved="onTitleSaved"
+    />
   </div>
 </template>
 

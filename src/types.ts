@@ -15,6 +15,27 @@ export interface Paper {
   source_type?: PaperSourceType
 }
 
+export type PaperTitleFontFamily = 'serif' | 'sans'
+export type PaperTitleAlign = 'left' | 'center' | 'right'
+
+/**
+ * 原卷大标题替换：只作用于 PDF / 扫描件试卷的某一页（默认第 1 页），
+ * 用白底覆盖原 bbox 区域并写入新标题，其余页面内容保持不变。
+ */
+export interface PaperTitleOverride {
+  text: string
+  /** 替换所在页码（1 起） */
+  page: number
+  /** 原卷页面上的归一化矩形 [x, y, w, h]，原点在左上角 */
+  bbox: [number, number, number, number]
+  fontFamily: PaperTitleFontFamily
+  /** 字号占页面高度的比例（0.02~0.2） */
+  fontSize: number
+  bold: boolean
+  align: PaperTitleAlign
+  updatedAt?: string
+}
+
 /** 归一化坐标：0~1，原点在页面左上角 */
 export interface Region {
   page: number

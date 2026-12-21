@@ -11,6 +11,7 @@ import SettingsDialog from './components/settings/SettingsDialog.vue'
 import OnboardingDialog from './components/OnboardingDialog.vue'
 import { initStore, PENDING_ANSWER_FLAG, refreshStore, state, ui } from './store'
 import { useComposeStore } from './stores/compose'
+import { usePaperTitleStore } from './stores/paperTitle'
 import { composeTotalScore } from './utils/compose'
 import { repository } from './services/repository'
 import { changeDataDir, getStorageState, migrateData } from './utils/storage'
@@ -22,6 +23,7 @@ import logoUrl from './assets/logo.png'
 const route = useRoute()
 const router = useRouter()
 const composeStore = useComposeStore()
+const paperTitleStore = usePaperTitleStore()
 const bootError = ref('')
 const bootStatus = ref('正在加载本地题库…')
 const onboardingOpen = ref(false)
@@ -167,6 +169,7 @@ onMounted(async () => {
       bootStatus.value = '正在加载本地题库…'
     }
     await initStore()
+    void paperTitleStore.load()
     if (!ui.activePaperId) ui.activePaperId = state.papers[0]?.id ?? null
     if (!(await repository.getSetting<boolean>('onboarding.done'))) onboardingOpen.value = true
     if (sessionStorage.getItem(PENDING_ANSWER_FLAG) && !ui.pendingAnswers.length) {

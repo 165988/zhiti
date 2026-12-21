@@ -143,7 +143,9 @@ export const useComposeStore = defineStore('compose', () => {
     const base = selected[0]
     const sourcePaper = paperOf(base)
     const hint = [sourcePaper?.grade, sourcePaper?.subject].filter(Boolean).join('')
-    const paper = composeFromQuestions(selected, hint ? `${hint}组卷` : '未命名组卷')
+    // 优先沿用来源试卷标题（可能已在整卷里改过大标题），让组卷卷头主标题与之一致
+    const sourceTitle = sourcePaper?.title.trim()
+    const paper = composeFromQuestions(selected, sourceTitle || (hint ? `${hint}组卷` : '未命名组卷'))
     papers.value.push(paper)
     activeId.value = paper.id
     return paper

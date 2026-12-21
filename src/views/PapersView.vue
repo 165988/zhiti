@@ -1,13 +1,15 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { FileText, Pencil, Plus, Scissors, Search, Trash2, X } from 'lucide-vue-next'
+import { FileText, Pencil, Plus, Scissors, Search, Trash2, Type, X } from 'lucide-vue-next'
 import AppModal from '../components/AppModal.vue'
 import ImportDialog from '../components/papers/ImportDialog.vue'
+import PaperTitleDialog from '../components/papers/PaperTitleDialog.vue'
 import { deletePaper, questionCountByPaper, state, ui, updatePaper } from '../store'
 import { disposePaperSource } from '../utils/source'
 import { toast } from '../composables/toast'
 import { subjectName } from '../utils/label'
+import { isPaperTitleEditable } from '../utils/paperTitle'
 import type { Paper } from '../types'
 
 const route = useRoute()
@@ -17,6 +19,7 @@ const keyword = ref('')
 const sortBy = ref<'new' | 'title' | 'year'>('new')
 const importOpen = ref(false)
 const editingPaper = ref<Paper | null>(null)
+const titlePaper = ref<Paper | null>(null)
 const pendingDelete = ref<Paper | null>(null)
 const savingEdit = ref(false)
 const editSubjectTouched = ref(false)
@@ -57,6 +60,10 @@ function continueCut(paperId: number): void {
 function onImported(paperId: number): void {
   importOpen.value = false
   continueCut(paperId)
+}
+
+function openTitle(paper: Paper): void {
+  titlePaper.value = paper
 }
 
 function openEdit(paper: Paper): void {
@@ -216,7 +223,20 @@ onMounted(() => {
               <button class="btn btn-primary btn-sm" @click="continueCut(paper.id)">
                 <Scissors :size="12" /> 切题
               </button>
-              <button class="btn btn-ghost btn-icon paper-actions-end" title="编辑试卷信息" @click="openEdit(paper)">
+              <button
+                v-if="isPaperTitleEditable(paper)"
+                class="btn btn-ghost btn-icon paper-actions-end"
+                title="修改大标题 / 导出整卷 PDF"
+                @click="openTitle(paper)"
+              >
+                <Type :size="14" />
+              </button>
+              <button
+                class="btn btn-ghost btn-icon"
+                :class="{ 'paper-actions-end': !isPaperTitleEditable(paper) }"
+                title="编辑试卷信息"
+                @click="openEdit(paper)"
+              >
                 <Pencil :size="14" />
               </button>
               <button class="btn btn-ghost btn-icon" title="删除试卷" @click="pendingDelete = paper">
@@ -229,6 +249,8 @@ onMounted(() => {
     </div>
 
     <ImportDialog :open="importOpen" @update:open="onImportVisibility" @imported="onImported" />
+
+    <PaperTitleDialog v-if="titlePaper" :paper="titlePaper" @close="titlePaper = null" />
 
     <AppModal v-if="editingPaper" title="编辑试卷信息" :width="560" @close="editingPaper = null">
       <template #description>题目编号会按新学科重新展示。</template>

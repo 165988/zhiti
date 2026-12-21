@@ -1,0 +1,71 @@
+{
+  "name": "zhiti",
+  "private": true,
+  "version": "2.6.0",
+  "type": "module",
+  "description": "知题 · AI 智能题库 - 面向中小学教师的桌面端题库工具",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "type-check": "vue-tsc --noEmit",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "coverage": "vitest run --coverage",
+    "katex:css": "node scripts/katex-woff2-css.mjs",
+    "clean": "node scripts/clean.mjs",
+    "clean:webview": "node scripts/clean-webview-cache.mjs",
+    "tauri": "tauri"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@tauri-apps/api": "^2.12.4",
+    "@tauri-apps/plugin-dialog": "^2.8.4",
+    "@tiptap/extension-paragraph": "^2.27.3",
+    "@tiptap/starter-kit": "^2.27.3",
+    "@tiptap/vue-3": "^2.27.3",
+    "html-to-image": "^1.11.13",
+    "jszip": "^3.10.1",
+    "katex": "^0.16.47",
+    "lucide-vue-next": "^0.468.0",
+    "pdf-lib": "^1.17.1",
+    "pdfjs-dist": "^4.10.38",
+    "pinia": "^3.0.4",
+    "vue": "^3.5.13",
+    "vue-router": "^4.6.5"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@tauri-apps/cli": "^2.2.5",
+    "@vitejs/plugin-vue": "^5.2.1",
+    "@vitest/coverage-v8": "^5.1.2",
+    "@vue/test-utils": "^2.6.0",
+    "eslint": "^10.16.0",
+    "eslint-config-prettier": "^10.1.9",
+    "eslint-plugin-vue": "^10.13.0",
+    "globals": "^17.15.0",
+    "happy-dom": "^21.0.4",
+    "prettier": "^3.10.2",
+    "typescript": "~5.6.3",
+    "typescript-eslint": "^8.74.0",
+    "vite": "^6.0.5",
+    "vitest": "^5.1.2",
+    "vue-tsc": "^2.1.10"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/oostart/ZhiTi.git"
+  },
+  "keywords": [],
+  "author": "oostart",
+  "license": "MIT",
+  "bugs": {
+    "url": "https://github.com/oostart/ZhiTi/issues"
+  },
+  "homepage": "https://github.com/oostart/ZhiTi#readme"
+}

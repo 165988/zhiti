@@ -1,0 +1,11 @@
+node_modules/
+dist/
+coverage/
+src-tauri/
+.trae/
+.trae-html-share-packages/
+.screenshots/
+public/
+package-lock.json
+*.md
+src/assets/katex.woff2.min.css

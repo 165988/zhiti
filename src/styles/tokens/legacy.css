@@ -1,0 +1,41 @@
+/* 兼容别名：把旧的全局变量名映射到新令牌。
+   阶段一必须保留——4 个主视图与各组件的 scoped 样式仍在引用这些名字。
+   阶段二把全部视图迁移到 --zt-* 后，删除本文件。 */
+
+:root {
+  --font-sans: var(--zt-font-text);
+
+  --bg: var(--zt-bg-base);
+  --bg-soft: var(--zt-bg-module-platform);
+  --surface: var(--zt-bg-layer-2);
+  --surface-2: var(--zt-bg-module-platform);
+
+  --border: var(--zt-border-l3);
+  --border-strong: var(--zt-border-l4);
+
+  --text: var(--zt-label-primary);
+  --text-2: var(--zt-label-secondary);
+  --text-3: var(--zt-label-tertiary);
+
+  --accent: var(--zt-state-business-primary);
+  --accent-dark: var(--zt-state-business-primary);
+  --accent-soft: var(--zt-state-business-tertiary);
+  --accent-2: var(--zt-c-blue-500);
+
+  --success: var(--zt-state-success);
+  --success-soft: var(--zt-state-success-tertiary);
+  --warning: var(--zt-state-warn);
+  --warning-soft: var(--zt-state-warn-tertiary);
+  --danger: var(--zt-state-error);
+  --danger-soft: var(--zt-state-error-tertiary);
+
+  --shadow-sm: var(--zt-shadow-subtle);
+  --shadow: var(--zt-shadow-raised);
+  --shadow-lg: var(--zt-shadow-prominent);
+
+  --radius: var(--zt-radius-md);
+  --radius-lg: var(--zt-radius-lg);
+
+  --sidebar-w: var(--zt-sidebar-w);
+  --inspector-w: var(--zt-inspector-w);
+}

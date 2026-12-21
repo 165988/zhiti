@@ -1,0 +1,11 @@
+/* 样式入口：main.ts 只引入这一个文件。
+   顺序即层级：色板 → 尺度 → 语义令牌 → 兼容别名 → 基础 → 布局 → 组件。
+   皮肤：在最末尾 @import './skins/<id>.css'（在 body[data-skin='<id>'] 下覆盖语义令牌）。 */
+
+@import './tokens/palette.css';
+@import './tokens/scale.css';
+@import './tokens/semantic.css';
+@import './tokens/legacy.css';
+@import './base.css';
+@import './layout.css';
+@import './components.css';

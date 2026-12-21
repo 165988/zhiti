@@ -1,0 +1,36 @@
+#agent产物
+/.trae
+/.qoder-input-images
+
+# 依赖
+/node_modules
+
+# 构建输出
+/dist
+/src-tauri/target
+/src-tauri/gen/schemas
+
+# 打包/工具产物
+/.screenshots
+/.trae-html-share-packages
+.vscode/
+.idea/
+.qoder-input-files/
+
+# 本地环境与日志
+.env
+.env.*
+*.log
+*.tsbuildinfo
+
+# 本地临时文件与运行时数据
+/StudySI数据/
+/知题数据/
+zhiti.db
+zhiti.db-wal
+zhiti.db-shm
+migration-report.json
+
+# 系统文件
+.DS_Store
+Thumbs.db

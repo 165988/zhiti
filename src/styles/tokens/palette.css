@@ -1,0 +1,60 @@
+/* 静态色板：只存放原始颜色，不带语义。
+   数值取自 DeepSeek Harness 的 design-platform.css（浅色调色板）。
+   皮肤不要直接覆盖这里，而应覆盖 semantic.css 里的语义令牌。 */
+
+:root {
+  /* 中性灰蓝（界面骨架、边框、文本） */
+  --zt-c-neutral-00: #ffffff;
+  --zt-c-neutral-50: rgb(249, 250, 251);
+  --zt-c-neutral-55: rgb(245, 247, 250);
+  --zt-c-neutral-60: rgb(245, 246, 247);
+  --zt-c-neutral-75: rgb(241, 243, 245);
+  --zt-c-neutral-90: rgb(237, 240, 244);
+  --zt-c-neutral-100: rgb(235, 238, 242);
+  --zt-c-neutral-150: rgb(233, 236, 242);
+  --zt-c-neutral-200: rgb(225, 229, 238);
+  --zt-c-neutral-300: rgb(207, 211, 214);
+  --zt-c-neutral-310: rgb(202, 210, 219);
+  --zt-c-neutral-400: rgb(173, 178, 184);
+  --zt-c-neutral-500: rgb(151, 157, 166);
+  --zt-c-neutral-600: rgb(129, 133, 140);
+  --zt-c-neutral-700: rgb(97, 102, 107);
+  --zt-c-neutral-750: rgb(67, 69, 74);
+  --zt-c-neutral-800: rgb(53, 54, 56);
+  --zt-c-neutral-850: rgb(44, 44, 46);
+  --zt-c-neutral-875: rgb(35, 35, 36);
+  --zt-c-neutral-900: rgb(27, 27, 28);
+  --zt-c-neutral-950: rgb(21, 21, 23);
+  --zt-c-neutral-1000: rgb(15, 17, 21);
+
+  /* DeepSeek 蓝（品牌/焦点/链接/信息态） */
+  --zt-c-deepseek-50: rgb(237, 243, 254);
+  --zt-c-deepseek-100: rgb(228, 237, 253);
+  --zt-c-deepseek-200: rgb(211, 226, 255);
+  --zt-c-deepseek-300: rgb(183, 200, 254);
+  --zt-c-deepseek-400: rgb(122, 170, 255);
+  --zt-c-deepseek-450: rgb(86, 134, 254);
+  --zt-c-deepseek-500: rgb(65, 118, 230);
+  --zt-c-deepseek-600: rgb(72, 104, 178);
+
+  /* 通用蓝 */
+  --zt-c-blue-50: rgb(239, 246, 255);
+  --zt-c-blue-100: rgb(219, 234, 254);
+  --zt-c-blue-500: rgb(59, 130, 246);
+  --zt-c-blue-600: rgb(37, 99, 235);
+
+  /* 状态色 */
+  --zt-c-green-100: rgb(230, 250, 237);
+  --zt-c-green-400: rgb(78, 209, 126);
+  --zt-c-green-500: rgb(34, 197, 94);
+  --zt-c-amber-100: rgb(254, 245, 231);
+  --zt-c-amber-500: rgb(245, 158, 11);
+  --zt-c-amber-600: rgb(221, 134, 41);
+  --zt-c-red-50: rgb(254, 242, 242);
+  --zt-c-red-100: rgb(254, 226, 226);
+  --zt-c-red-400: rgb(242, 90, 90);
+  --zt-c-red-500: rgb(239, 68, 68);
+  --zt-c-red-600: rgb(236, 19, 19);
+  --zt-c-violet-400: rgb(167, 139, 250);
+  --zt-c-violet-600: rgb(124, 58, 237);
+}

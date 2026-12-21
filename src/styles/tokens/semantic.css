@@ -1,0 +1,93 @@
+/* 语义令牌：组件样式只引用这一层的 --zt-*，不直接写颜色。
+   皮肤扩展点：新增 src/styles/skins/<id>.css，在 body[data-skin='<id>'] 下覆盖这里的变量，
+   并在 index.css 末尾 @import 即可，无需改动任何组件或业务代码。 */
+
+:root {
+  /* 背景层级 */
+  --zt-bg-base: var(--zt-c-neutral-00);
+  --zt-bg-layer-1: var(--zt-c-neutral-00);
+  --zt-bg-layer-2: var(--zt-c-neutral-00);
+  --zt-bg-layer-3: var(--zt-c-neutral-00);
+  --zt-bg-module-platform: var(--zt-c-neutral-60);
+  --zt-bg-overlay: var(--zt-c-neutral-150);
+  --zt-bg-skeleton: rgba(0, 0, 0, 0.04);
+
+  /* 文本 */
+  --zt-label-primary: var(--zt-c-neutral-1000);
+  --zt-label-secondary: var(--zt-c-neutral-700);
+  --zt-label-tertiary: var(--zt-c-neutral-600);
+  --zt-label-dimmed: var(--zt-c-neutral-200);
+  --zt-label-on-color: var(--zt-c-neutral-00);
+
+  /* 边框 */
+  --zt-border-l1: rgba(0, 0, 0, 0.04);
+  --zt-border-l2: rgba(0, 0, 0, 0.1);
+  --zt-border-l3: rgba(0, 0, 0, 0.12);
+  --zt-border-l4: rgba(0, 0, 0, 0.16);
+  --zt-border-selected: var(--zt-c-neutral-400);
+
+  /* 交互态底色 */
+  --zt-interactive-bg-hover: rgba(38, 49, 72, 0.06);
+  --zt-interactive-bg-hover-strong: rgba(38, 49, 72, 0.1);
+  --zt-interactive-bg-active: rgba(38, 49, 72, 0.1);
+  --zt-interactive-bg-hover-danger: rgba(236, 19, 19, 0.05);
+
+  /* 按钮 */
+  --zt-button-primary-fill: var(--zt-c-neutral-1000);
+  --zt-button-primary-hover: var(--zt-c-neutral-750);
+  --zt-button-primary-label: var(--zt-c-neutral-00);
+  --zt-button-outline-border: var(--zt-border-l3);
+  --zt-button-info-fill: var(--zt-c-deepseek-500);
+
+  /* 状态色：品牌/焦点/链接走 business-primary */
+  --zt-state-business-primary: var(--zt-c-deepseek-500);
+  --zt-state-business-tertiary: var(--zt-c-deepseek-100);
+  --zt-state-success: var(--zt-c-green-500);
+  --zt-state-success-secondary: var(--zt-c-green-400);
+  --zt-state-success-tertiary: var(--zt-c-green-100);
+  --zt-state-warn: var(--zt-c-amber-500);
+  --zt-state-warn-label: var(--zt-c-amber-600);
+  --zt-state-warn-tertiary: var(--zt-c-amber-100);
+  --zt-state-error: var(--zt-c-red-600);
+  --zt-state-error-secondary: var(--zt-c-red-400);
+  --zt-state-error-tertiary: var(--zt-c-red-50);
+
+  /* 侧栏 */
+  --zt-sidebar-fill: var(--zt-c-neutral-50);
+  --zt-sidebar-nav-item-active: var(--zt-c-neutral-100);
+
+  /* 浮层 */
+  --zt-toast-bg: var(--zt-c-neutral-800);
+  --zt-toast-label: var(--zt-c-neutral-00);
+  --zt-tooltip-bg: var(--zt-c-neutral-850);
+  --zt-switch-thumb: var(--zt-c-neutral-00);
+
+  /* 链接与焦点环 */
+  --zt-link: var(--zt-c-deepseek-500);
+  --zt-focus-ring-color: var(--zt-state-business-primary);
+
+  /* 徽标配色（题库标签等语义色，保持现有类名） */
+  --zt-badge-gray-bg: var(--zt-c-neutral-90);
+  --zt-badge-gray-label: var(--zt-c-neutral-700);
+  --zt-badge-blue-bg: var(--zt-c-blue-50);
+  --zt-badge-blue-label: var(--zt-c-blue-600);
+  --zt-badge-indigo-bg: var(--zt-c-deepseek-50);
+  --zt-badge-indigo-label: var(--zt-c-deepseek-600);
+  --zt-badge-teal-bg: var(--zt-c-green-100);
+  --zt-badge-teal-label: rgb(15, 118, 110);
+  --zt-badge-amber-bg: var(--zt-c-amber-100);
+  --zt-badge-amber-label: var(--zt-state-warn-label);
+  --zt-badge-violet-bg: rgb(243, 235, 253);
+  --zt-badge-violet-label: var(--zt-c-violet-600);
+  --zt-badge-cyan-bg: var(--zt-c-blue-50);
+  --zt-badge-cyan-label: rgb(14, 116, 144);
+  --zt-badge-orange-bg: rgb(253, 239, 230);
+  --zt-badge-orange-label: rgb(194, 65, 12);
+  --zt-badge-pink-bg: rgb(253, 236, 243);
+  --zt-badge-pink-label: rgb(190, 24, 93);
+  --zt-badge-rose-bg: var(--zt-c-red-50);
+  --zt-badge-rose-label: rgb(185, 28, 28);
+
+  /* 高亮 */
+  --zt-mark-bg: rgb(255, 243, 176);
+}

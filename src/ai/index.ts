@@ -44,3 +44,5 @@ export { readCredentials, writeCredential, removeCredential } from './credential
 export { chat, discoverModels, fetchEndpointModels, testConnection } from './client'
 export type { ChatContentPart, ChatMessage, ChatOptions, ConnectionResult } from './client'
 export { recommendKnowledge, analyzeQuestion, generateAnswer } from './tasks'
+export { generateMathFigure, buildFigureMessages, extractFigurePayload } from './figure'
+export type { MathFigureRequest, MathFigureOutput, AiFigureInsertPayload } from './figure'

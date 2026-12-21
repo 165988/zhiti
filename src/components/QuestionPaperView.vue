@@ -4,6 +4,8 @@ import { Brain, Eye, ImagePlus, Loader2, RotateCcw, Save, Sparkles, Tag, X } fro
 import RichContent from './RichContent.vue'
 import AppModal from './AppModal.vue'
 import PaperSourceViewer from './PaperSourceViewer.vue'
+import AiFigureDialog from './AiFigureDialog.vue'
+import type { AiFigureInsertPayload } from '../ai/figure'
 import { compressImage } from '../utils/image'
 import { hasContentDoc } from '../utils/layout'
 import { blocksToDoc, blocksToText, clearDanglingSameRow, docToBlocks, moveFigureBlock } from '../utils/contentDoc'
@@ -39,6 +41,9 @@ const props = defineProps<{
   recognizeStatus: string
   /** 后台识别任务正在处理这道题：题库卡片转圈时，文档里同步提示 */
   backgroundRecognizing: boolean
+  /** 所属试卷的学科/年级（AI 配图提示词上下文，可空） */
+  subject?: string
+  grade?: string
 }>()
 
 const emit = defineEmits<{
@@ -76,6 +81,8 @@ const analysisEditing = ref(false)
 const pendingImage = ref('')
 /** 「生成答案」前的风险提示弹窗 */
 const generateConfirmOpen = ref(false)
+/** AI 配图弹窗 */
+const aiFigureOpen = ref(false)
 
 function confirmGenerateAnswer() {
   generateConfirmOpen.value = false
@@ -143,6 +150,22 @@ function moveAnswerBlock(index: number, direction: -1 | 1) {
 
 function removeAnswerBlock(index: number) {
   emit('update:answer-blocks', clearDanglingSameRow(props.answerBlocks.filter((_, position) => position !== index)))
+}
+
+/** AI 生成的数学示意图：追加到题目图形块末尾，按长宽比给一个合适的默认显示宽度 */
+function onInsertAiFigure(payload: AiFigureInsertPayload) {
+  const ratio = payload.width / Math.max(1, payload.height)
+  const width = ratio >= 2.2 ? 0.86 : ratio >= 1.4 ? 0.72 : 0.56
+  const figure: RichImageBlock = {
+    type: 'image',
+    src: payload.dataUrl,
+    bbox: null,
+    width,
+    align: 'center',
+    gapBefore: 1
+  }
+  emitQuestionBlocks([...questionBlocks.value, figure])
+  toast('AI 配图已插入，记得点击「保存」写入题目文档', 'success', 3200)
 }
 
 function grow(element: HTMLTextAreaElement | null) {
@@ -292,6 +315,9 @@ onMounted(() =>
               </select>
             </label>
             <span class="paper-actions-divider" />
+            <button class="btn btn-sm" title="用 AI 生成数学示意图并插入题目" @click="aiFigureOpen = true">
+              <Sparkles :size="13" /> AI 配图
+            </button>
             <button
               class="btn btn-ghost btn-icon"
               :disabled="!props.image && !props.answerImage"
@@ -473,6 +499,15 @@ onMounted(() =>
             </article>
           </div>
         </div>
+
+        <AiFigureDialog
+          v-if="aiFigureOpen"
+          :question-text="questionText"
+          :subject="props.subject"
+          :grade="props.grade"
+          @close="aiFigureOpen = false"
+          @insert="onInsertAiFigure"
+        />
 
         <PaperSourceViewer
           v-if="sourceOpen"

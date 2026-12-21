@@ -6,7 +6,7 @@
   <p>面向中小学教师的本地桌面端智能题库工具：把 PDF / Word 试卷变成结构化、可检索、可编辑、可导出的数字题库。</p>
 
   <p>
-    <img alt="version" src="https://img.shields.io/badge/version-2.6.0-c0562e" />
+    <img alt="version" src="https://img.shields.io/badge/version-2.7.0-c0562e" />
     <img alt="platform" src="https://img.shields.io/badge/platform-Windows%20%7C%20macOS-4a4a4a" />
     <img alt="license" src="https://img.shields.io/badge/license-MIT-c0562e" />
   </p>

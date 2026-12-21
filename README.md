@@ -3,7 +3,7 @@
 
   <h1>知题 · AI 智能题库</h1>
 
-  <p>面向中小学教师的本地桌面端智能题库工具：把 PDF 试卷变成结构化、可检索、可编辑、可导出的数字题库。</p>
+  <p>面向中小学教师的本地桌面端智能题库工具：把 PDF / Word 试卷变成结构化、可检索、可编辑、可导出的数字题库。</p>
 
   <p>
     <img alt="version" src="https://img.shields.io/badge/version-2.6.0-c0562e" />
@@ -36,7 +36,7 @@
 
 ## 功能
 
-- **试卷导入**：支持 PDF 与图片试卷，自动解析页数并本地保存原始文件，可随时回到切割页继续处理。
+- **试卷导入**：支持 PDF、Word（.docx）与图片试卷，自动解析页数并本地保存原始文件，可随时回到切割页继续处理。Word 优先调用本机 Word / LibreOffice 无界面转 PDF 以保留原始排版与公式，未安装时退回 docx-preview 页面渲染。
 - **题目切割**：框选模式精确圈题；支持跨页、多区域纵向合并为一道题；可同时框选参考答案区域，并自动记住每份试卷的浏览页码。
 - **题目文档**：视觉模型把题目识别为「文字 + LaTeX 公式 + 图形」的可编辑文档，支持逐题校对；「一键识别」可批量处理所有未识别的题目。题库列表与题目文档同源显示，公式与插图形态一致。
 - **参考答案**：框选答案区域后由 AI 识别（含公式与插图）并结构化保存，也可在题目文档中手动补充。
@@ -58,7 +58,7 @@
 
 - 所有试卷、题目、设置与原始文件都保存在本地数据目录，不上传云端。
 - 数据目录默认是软件同级目录下的「知题数据」，可在「设置 → 本地数据」中查看、打开或更改；备份时直接复制该目录即可。
-- 目录结构：`zhiti.db`（元数据）、`media/`（题目与图形图片）、`files/`（原始 PDF/图片）、`backups/`（旧版本数据备份）。
+- 目录结构：`zhiti.db`（元数据）、`media/`（题目与图形图片）、`files/`（原始 PDF/Word/图片）、`backups/`（旧版本数据备份）。
 - AI API 密钥优先保存到系统凭据管理器（Windows Credential Manager / macOS Keychain），不写入题库数据库；设置中只保留凭据引用，界面只展示掩码。
 - MCP 服务只监听本机回环地址，访问需要令牌；关闭服务后外部无法连接。
 
@@ -95,7 +95,7 @@ cargo test --manifest-path src-tauri/Cargo.toml   # Rust 测试
 npm run tauri build  # 构建安装包
 ```
 
-技术栈：Vue 3 + TypeScript + Vite、Tauri 2 + Rust、TipTap / ProseMirror + KaTeX、pdf.js + pdf-lib、SQLite（rusqlite）。
+技术栈：Vue 3 + TypeScript + Vite、Tauri 2 + Rust、TipTap / ProseMirror + KaTeX、pdf.js + pdf-lib、SQLite（rusqlite）；Word 导入：本机 Word / LibreOffice 转 PDF + docx-preview 兜底。
 
 ## 许可证
 

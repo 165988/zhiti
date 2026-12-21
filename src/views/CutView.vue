@@ -578,7 +578,7 @@ onBeforeUnmount(() => {
         <div v-if="!ui.activePaperId" class="empty" style="margin: auto">
           <div class="empty-icon"><Scissors :size="24" /></div>
           <div class="empty-title">还没有选择试卷</div>
-          <div class="empty-desc">先导入一份 PDF 或图片试卷，再回来进行框选切割。</div>
+          <div class="empty-desc">先导入一份 PDF、Word 或图片试卷，再回来进行框选切割。</div>
           <button class="btn btn-primary" style="margin-top: 6px" @click="router.push('/papers')">去导入试卷</button>
         </div>
 

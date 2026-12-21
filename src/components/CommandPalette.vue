@@ -55,7 +55,7 @@ const actions: PaletteItem[] = [
   {
     id: 'action-import',
     label: '导入新试卷',
-    hint: 'PDF / 图片',
+    hint: 'PDF / Word / 图片',
     group: '操作',
     run: () => go('/papers?import=1')
   }

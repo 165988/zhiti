@@ -1,7 +1,7 @@
 import type { AiSettings } from './ai/types'
 
 /** 试卷原始文件的载体类型；旧数据缺省视为 pdf；混合导入（多个不同类型文件）为 mixed */
-export type PaperSourceType = 'pdf' | 'image' | 'mixed'
+export type PaperSourceType = 'pdf' | 'docx' | 'image' | 'mixed'
 
 export interface Paper {
   id: number

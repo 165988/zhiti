@@ -7,8 +7,8 @@ use tauri::AppHandle;
 
 use crate::paths;
 
-/// 原始试卷统一以 `files/<paperId>.pdf` 保存，容器与图片包由前端按文件头魔数识别，
-/// 因此这里不需要扩展名分支。
+/// 原始试卷统一以 `files/<paperId>.pdf` 保存（Word 也使用该文件名），
+/// 前端通过文件头魔数区分 PDF 与 docx，因此这里不需要扩展名分支。
 pub fn source_path(app: &AppHandle, paper_id: i64) -> PathBuf {
     paths::resolve_dir(app)
         .join(paths::SOURCE_DIR)

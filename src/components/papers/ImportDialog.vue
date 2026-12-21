@@ -6,6 +6,7 @@ import { createPaper } from '../../store'
 import { toast } from '../../composables/toast'
 import {
   disposePreparedEntry,
+  isDocxFile,
   isImageFile,
   isPdfFile,
   openPreparedEntries,
@@ -22,6 +23,8 @@ interface SelectedItem {
   file: File
   preview: string
   prepared: PreparedEntry | null
+  /** 只有 Word 需要解析（转换），解析期间在该文件格内显示转圈 */
+  parsing: boolean
   /** 解析失败，汇总时剔除 */
   failed?: boolean
 }
@@ -45,9 +48,10 @@ const form = reactive({
 })
 
 const selectedFiles = computed(() => items.value.map((item) => item.file))
+const parsing = computed(() => items.value.some((item) => item.parsing))
 const subjectMissing = computed(() => !form.subject.trim())
 const canImport = computed(
-  () => !!opened.value && form.title.trim().length > 0 && !subjectMissing.value && !importing.value
+  () => !!opened.value && form.title.trim().length > 0 && !subjectMissing.value && !parsing.value && !importing.value
 )
 const selectedName = computed(() => {
   if (!selectedFiles.value.length) return ''
@@ -113,7 +117,7 @@ function close(): void {
 function deriveTitle(files: File[]): void {
   const next =
     files[0].name
-      .replace(/\.(pdf|png|jpe?g|gif|webp|bmp)$/i, '')
+      .replace(/\.(pdf|docx|png|jpe?g|gif|webp|bmp)$/i, '')
       .replace(/[_-]+/g, ' ')
       .trim() || '未命名试卷'
   if (!form.title || form.title === autoTitle.value) form.title = next
@@ -121,7 +125,8 @@ function deriveTitle(files: File[]): void {
 }
 
 function fileKindLabel(file: File): string {
-  return isImageFile(file) ? '图片' : 'PDF'
+  if (isImageFile(file)) return '图片'
+  return isDocxFile(file) ? 'Word' : 'PDF'
 }
 
 /** 用已解析的文件重新汇总页数与下拉清单：纯计算，不触发任何解析 */
@@ -150,6 +155,7 @@ async function prepareItems(additions: SelectedItem[]): Promise<void> {
         item.prepared = null
         item.failed = true
       } finally {
+        item.parsing = false
         items.value = [...items.value]
       }
     })
@@ -162,8 +168,8 @@ async function prepareItems(additions: SelectedItem[]): Promise<void> {
 async function handleFiles(list: FileList | File[] | undefined | null, append = false): Promise<void> {
   const picked = Array.from(list ?? [])
   if (!picked.length) return
-  const files = picked.filter((file) => isImageFile(file) || isPdfFile(file))
-  if (files.length !== picked.length) toast('已忽略不支持的文件（仅支持 PDF、图片）', 'warning')
+  const files = picked.filter((file) => isImageFile(file) || isPdfFile(file) || isDocxFile(file))
+  if (files.length !== picked.length) toast('已忽略不支持的文件（仅支持 PDF、Word、图片）', 'warning')
   if (!files.length) return
   const mergedSize = [...(append ? selectedFiles.value : []), ...files].reduce((sum, file) => sum + file.size, 0)
   if (mergedSize > 120 * 1024 * 1024) {
@@ -173,7 +179,8 @@ async function handleFiles(list: FileList | File[] | undefined | null, append = 
   const additions: SelectedItem[] = files.map((file) => ({
     file,
     preview: isImageFile(file) ? URL.createObjectURL(file) : '',
-    prepared: null
+    prepared: null,
+    parsing: isDocxFile(file)
   }))
   if (append) {
     items.value = [...items.value, ...additions]
@@ -240,14 +247,14 @@ async function doImport(): Promise<void> {
 <template>
   <AppModal v-if="open" title="导入试卷" :width="720" :z-index="1050" @close="close">
     <template #description>
-      支持 PDF 与图片，可一次多选或混合导入；按选择顺序组成一份试卷，在切题页顶部下拉切换文件。
+      支持 PDF、Word（.docx）与图片，可一次多选或混合导入；按选择顺序组成一份试卷，在切题页顶部下拉切换文件。
     </template>
 
     <input
       ref="fileInput"
       type="file"
       multiple
-      accept="application/pdf,.pdf,image/*"
+      accept="application/pdf,.pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,.docx,image/*"
       hidden
       @change="handleFiles(($event.target as HTMLInputElement).files, selectedFiles.length > 0)"
     />
@@ -263,7 +270,7 @@ async function doImport(): Promise<void> {
       @drop.prevent="onDrop"
     >
       <div class="drop-icon"><UploadCloud :size="22" /></div>
-      <div class="drop-title">拖拽 PDF / 图片到此处，或点击选择文件</div>
+      <div class="drop-title">拖拽 PDF / Word / 图片到此处，或点击选择文件</div>
       <div class="hint">最大 120 MB，仅保存在本机；可多选、可混合</div>
     </div>
 
@@ -291,9 +298,15 @@ async function doImport(): Promise<void> {
             <span class="file-tile-kind">{{ fileKindLabel(item.file) }}</span>
           </div>
           <span class="file-index">{{ index + 1 }}</span>
-          <button class="file-remove" :title="`移除第 ${index + 1} 个文件`" @click="removeFile(index)">
+          <button
+            v-if="!item.parsing"
+            class="file-remove"
+            :title="`移除第 ${index + 1} 个文件`"
+            @click="removeFile(index)"
+          >
             <X :size="12" />
           </button>
+          <div v-if="item.parsing" class="file-parsing"><Loader2 :size="14" class="spin" /> 解析中</div>
           <div class="file-name" :title="item.file.name">{{ item.file.name }}</div>
         </div>
         <button class="file-add" title="继续添加文件" @click="fileInput?.click()">
@@ -498,5 +511,19 @@ async function doImport(): Promise<void> {
   border-color: var(--zt-state-business-primary);
   color: var(--zt-state-business-primary);
   background: var(--zt-state-business-tertiary);
+}
+.file-parsing {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 74px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  font-size: 11px;
+  color: var(--zt-label-secondary);
+  background: var(--zt-bg-layer-1);
 }
 </style>

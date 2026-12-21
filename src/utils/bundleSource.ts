@@ -1,10 +1,10 @@
 import type { PaperSourceType } from '../types'
 
 /**
- * 一份试卷由 1~N 个文件组成（PDF / 图片可混合）：
+ * 一份试卷由 1~N 个文件组成（PDF / Word / 图片可混合）：
  * 每个文件原样保存为一个条目，切题页顶部下拉在这些文件之间切换。
  *
- * 容器格式（避免与 PDF / 图片包的魔数冲突）：
+ * 容器格式（避免与 PDF / docx / 图片包的魔数冲突）：
  *   "ZTI2"            4 字节 ASCII 魔数
  *   uint32 LE         清单 JSON 的字节长度
  *   清单 JSON          [{ name, kind, size }]，顺序即文件顺序

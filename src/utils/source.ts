@@ -1,6 +1,7 @@
 import { repository } from '../services/repository'
 import type { PaperSourceType, Region } from '../types'
 import {
+  cacheDocument,
   clearTextCache,
   disposeAllDocuments,
   disposeDocument,
@@ -9,6 +10,8 @@ import {
   openPdfBytes,
   renderPageToCanvas
 } from './pdf'
+import { renderDocxSource, type RenderedDocx } from './docxSource'
+import { convertDocxToPdf } from './docxConvert'
 import { isImageFile, isImagePack, packImages, renderImageSource, type RenderedImages } from './imageSource'
 import { isBundle, packBundle, unpackBundle, type BundleEntry } from './bundleSource'
 import type { PDFDocumentProxy } from 'pdfjs-dist'
@@ -68,6 +71,17 @@ function wrapPdf(paperId: number, doc: Awaited<ReturnType<typeof getPaperDocumen
   }
 }
 
+function wrapDocx(rendered: RenderedDocx): PaperSource {
+  return {
+    kind: 'docx',
+    pageCount: rendered.pageCount,
+    documents: singleDocumentSource('docx', rendered.pageCount, '试卷'),
+    renderPage: (pageNo, targetWidth) => rendered.renderPage(pageNo, targetWidth),
+    extractText: (regions) => rendered.extractText(regions),
+    dispose: async () => rendered.dispose()
+  }
+}
+
 function wrapImages(rendered: RenderedImages): PaperSource {
   return {
     kind: 'image',
@@ -79,8 +93,20 @@ function wrapImages(rendered: RenderedImages): PaperSource {
   }
 }
 
-/** Word 导入已下线：旧试卷里的 docx 字节给出明确提示，而不是当成 PDF 解析 */
-const LEGACY_DOCX_ERROR = '该试卷是 Word 导入的，Word 导入已不再支持，请删除后改用 PDF 重新导入'
+function detectKind(bytes: ArrayBuffer, name?: string): PaperSourceType {
+  if (isImagePack(bytes)) return 'image'
+  const head = new Uint8Array(bytes.slice(0, 4))
+  if (head[0] === 0x25 && head[1] === 0x50 && head[2] === 0x44 && head[3] === 0x46) return 'pdf'
+  if (head[0] === 0x50 && head[1] === 0x4b) return 'docx'
+  return /\.docx$/i.test(name ?? '') ? 'docx' : 'pdf'
+}
+
+export function isDocxFile(file: File): boolean {
+  return (
+    /\.docx$/i.test(file.name) ||
+    file.type === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+  )
+}
 
 export function isPdfFile(file: File): boolean {
   return /\.pdf$/i.test(file.name) || file.type === 'application/pdf'
@@ -88,7 +114,7 @@ export function isPdfFile(file: File): boolean {
 
 export { isImageFile }
 
-/** 把一个文件条目解析成局部源；PDF 走 pdfjs，图片走图片包 */
+/** 把一个文件条目解析成局部源；PDF 走 pdfjs，图片走图片包，Word 优先转 PDF */
 async function openEntry(entry: BundleEntry): Promise<EntrySource> {
   if (entry.kind === 'image') {
     const rendered = renderImageSource(entry.bytes)
@@ -100,8 +126,17 @@ async function openEntry(entry: BundleEntry): Promise<EntrySource> {
       dispose: async () => rendered.dispose()
     }
   }
-  // 清单是落盘的运行时数据，旧试卷里可能存着已下线的 Word 条目
-  if ((entry.kind as string) === 'docx') throw new Error(LEGACY_DOCX_ERROR)
+  if (entry.kind === 'docx') {
+    // 走到这里说明转换已经试过并失败，直接退回 docx-preview，不再重复调用转换器
+    const rendered = await renderDocxSource(entry.bytes)
+    return {
+      kind: 'docx',
+      pageCount: rendered.pageCount,
+      renderPage: (pageNo, width) => rendered.renderPage(pageNo, width),
+      extractText: (regions) => rendered.extractText(regions),
+      dispose: async () => rendered.dispose()
+    }
+  }
   return await openPdfEntry(await openPdfBytes(entry.bytes), `entry${++entrySeq}`)
 }
 
@@ -169,7 +204,7 @@ function composeSource(items: PreparedEntry[], documents: PaperDocument[], pageC
   }
 }
 
-/** 解析单个文件 */
+/** 解析单个文件（Word 需要转换，是唯一耗时的环节） */
 export async function prepareEntry(file: File): Promise<PreparedEntry> {
   const entry = await buildEntry(file)
   return { name: entry.name, kind: entry.kind, bytes: entry.bytes, source: await openEntry(entry) }
@@ -211,7 +246,7 @@ async function openBundleSource(entries: BundleEntry[]): Promise<PaperSource> {
   return composeSource(items, documents, pageCount)
 }
 
-/** 把用户选中的文件转成可落盘的条目：图片存成单张图片包，其余按 PDF 原样保存 */
+/** 把用户选中的文件转成可落盘的条目：Word 能转 PDF 就直接存转换结果，图片存成单张图片包 */
 async function buildEntry(file: File): Promise<BundleEntry> {
   const bytes = await file.arrayBuffer()
   if (isImageFile(file)) {
@@ -220,6 +255,10 @@ async function buildEntry(file: File): Promise<BundleEntry> {
       kind: 'image',
       bytes: packImages([{ name: file.name, mime: file.type, bytes }])
     }
+  }
+  if (isDocxFile(file)) {
+    const converted = await convertDocxToPdf(bytes)
+    return { name: file.name, kind: converted ? 'pdf' : 'docx', bytes: converted ?? bytes }
   }
   return { name: file.name, kind: 'pdf', bytes }
 }
@@ -231,10 +270,22 @@ export async function getPaperSource(paperId: number): Promise<PaperSource> {
     const stored = await repository.readSource(paperId)
     if (!stored) throw new Error('找不到原始试卷文件，请重新导入该试卷')
     if (isBundle(stored)) return await openBundleSource(unpackBundle(stored))
-    // 旧版试卷：整份试卷只有一个文件；zip 魔数说明是已下线的 Word
-    const head = new Uint8Array(stored.slice(0, 4))
-    if (head[0] === 0x50 && head[1] === 0x4b) throw new Error(LEGACY_DOCX_ERROR)
-    if (isImagePack(stored)) return wrapImages(renderImageSource(stored))
+    // 旧版试卷：整份试卷只有一个文件
+    const kind = detectKind(stored)
+    if (kind === 'image') return wrapImages(renderImageSource(stored))
+    if (kind === 'docx') {
+      const converted = await convertDocxToPdf(stored)
+      if (converted) {
+        try {
+          const opened = await openPdfBytes(converted)
+          cacheDocument(paperId, opened.doc)
+          return wrapPdf(paperId, opened.doc)
+        } catch {
+          /* 转换结果不可用时退回 docx-preview */
+        }
+      }
+      return wrapDocx(await renderDocxSource(stored))
+    }
     return wrapPdf(paperId, await getPaperDocument(paperId))
   })()
   sources.set(paperId, promise)

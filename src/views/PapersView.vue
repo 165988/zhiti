@@ -49,15 +49,6 @@ function formatDate(iso: string): string {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
 }
 
-/** 旧数据里可能留着已下线的 Word 试卷：标签照旧显示，方便找到并删除 */
-function paperType(paper: Paper): { label: string; cls: string } {
-  const type = paper.source_type as string | undefined
-  if (type === 'docx') return { label: 'Word', cls: 'is-word' }
-  if (type === 'image') return { label: '图片', cls: 'is-image' }
-  if (type === 'mixed') return { label: '混合', cls: 'is-mixed' }
-  return { label: 'PDF', cls: 'is-pdf' }
-}
-
 function continueCut(paperId: number): void {
   ui.activePaperId = paperId
   void router.push(`/papers/${paperId}/cut`)
@@ -174,7 +165,7 @@ onMounted(() => {
           {{
             state.papers.length
               ? '换个关键词试试，或清空搜索条件。'
-              : '导入一份 PDF 或图片试卷，系统会解析每一页并生成高清预览，接着用框选把题目切进题库。'
+              : '导入一份 PDF、Word 或图片试卷，系统会解析每一页并生成高清预览，接着用框选把题目切进题库。'
           }}
         </div>
         <div style="display: flex; gap: 8px; margin-top: 6px">
@@ -189,7 +180,26 @@ onMounted(() => {
         <article v-for="paper in papers" :key="paper.id" class="paper-card">
           <div class="paper-body">
             <div class="paper-title-row">
-              <span class="paper-type" :class="paperType(paper).cls">{{ paperType(paper).label }}</span>
+              <span
+                class="paper-type"
+                :class="{
+                  'is-word': paper.source_type === 'docx',
+                  'is-image': paper.source_type === 'image',
+                  'is-mixed': paper.source_type === 'mixed',
+                  'is-pdf':
+                    paper.source_type !== 'docx' && paper.source_type !== 'image' && paper.source_type !== 'mixed'
+                }"
+              >
+                {{
+                  paper.source_type === 'docx'
+                    ? 'Word'
+                    : paper.source_type === 'image'
+                      ? '图片'
+                      : paper.source_type === 'mixed'
+                        ? '混合'
+                        : 'PDF'
+                }}
+              </span>
               <div class="paper-title" :title="paper.title">{{ paper.title }}</div>
             </div>
             <div class="paper-meta">

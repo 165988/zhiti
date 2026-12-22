@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
-import { Check, FileDown, Loader2, MoveDiagonal2, RotateCcw } from 'lucide-vue-next'
+import { Check, ChevronLeft, ChevronRight, FileDown, Loader2, MoveDiagonal2, RotateCcw } from 'lucide-vue-next'
 import { save } from '@tauri-apps/plugin-dialog'
 import AppModal from '../AppModal.vue'
 import { toast } from '../../composables/toast'
@@ -8,7 +8,7 @@ import { updatePaper } from '../../store'
 import { usePaperTitleStore } from '../../stores/paperTitle'
 import { blobToBase64 } from '../../utils/base64'
 import { exportWriteFile } from '../../utils/storage'
-import { getPaperSource } from '../../utils/source'
+import { getPaperSource, type PaperSource } from '../../utils/source'
 import { exportPaperWholePdf, paperPdfFileName } from '../../utils/paperWholePdf'
 import {
   DEFAULT_TITLE_BBOX,
@@ -34,6 +34,11 @@ const editable = computed(() => isPaperTitleEditable(props.paper))
 const surfaceRef = ref<HTMLElement | null>(null)
 const previewCanvas = ref<HTMLCanvasElement | null>(null)
 let baseCanvas: HTMLCanvasElement | null = null
+let documentSource: PaperSource | null = null
+const pageCount = ref(1)
+const viewPage = ref(1)
+const pageLoading = ref(false)
+let renderToken = 0
 const existing = ref<PaperTitleOverride | null>(null)
 const busy = ref<'' | 'save' | 'export'>('')
 const status = ref('')
@@ -77,7 +82,8 @@ function redraw(): void {
     text: form.text.trim(),
     bbox: form.bbox
   })
-  if (override) applyTitleOverride(canvas, override, form.page)
+  // 只在「标题替换目标页」上叠加预览；翻到其它页时显示原卷本来的样子
+  if (override && viewPage.value === form.page) applyTitleOverride(canvas, override, viewPage.value)
 }
 
 async function init(): Promise<void> {
@@ -91,9 +97,11 @@ async function init(): Promise<void> {
     const saved = titleStore.get(props.paper.id) ?? null
     existing.value = saved
     const source = await getPaperSource(props.paper.id)
+    documentSource = source
+    pageCount.value = Math.max(1, source.pageCount)
     if (saved) {
       form.text = saved.text
-      form.page = Math.min(Math.max(1, saved.page), Math.max(1, source.pageCount))
+      form.page = Math.min(Math.max(1, saved.page), pageCount.value)
       form.bbox = [...saved.bbox]
       form.fontFamily = saved.fontFamily
       form.fontSize = saved.fontSize
@@ -103,16 +111,44 @@ async function init(): Promise<void> {
       syncPaperTitle.value = props.paper.title.trim() === saved.text.trim()
     } else {
       form.text = props.paper.title
+      form.page = 1
       syncPaperTitle.value = true
     }
-    baseCanvas = await source.renderPage(form.page, 1200)
+    viewPage.value = form.page
+    baseCanvas = await source.renderPage(viewPage.value, 1200)
     loading.value = false
     await nextTick()
     redraw()
   } catch (error) {
     loading.value = false
-    loadError.value = (error as Error).message || '无法加载原卷首页'
+    loadError.value = (error as Error).message || '无法加载原卷'
   }
+}
+
+/** 整卷翻页：只改变预览页，不改动标题替换所在页，避免「看一眼就保存」把标题挪走 */
+async function goToPage(next: number): Promise<void> {
+  const target = Math.min(pageCount.value, Math.max(1, next))
+  if (target === viewPage.value || !documentSource || busy.value) return
+  viewPage.value = target
+  const token = ++renderToken
+  pageLoading.value = true
+  try {
+    const canvas = await documentSource.renderPage(target, 1200)
+    if (token !== renderToken) return
+    baseCanvas = canvas
+    redraw()
+  } catch (error) {
+    if (token === renderToken) toast('页面加载失败：' + ((error as Error).message || '未知错误'), 'error')
+  } finally {
+    if (token === renderToken) pageLoading.value = false
+  }
+}
+
+/** 把当前浏览的这一页设为标题替换目标页 */
+function useCurrentPageAsTitle(): void {
+  if (viewPage.value === form.page) return
+  form.page = viewPage.value
+  scheduleRedraw()
 }
 
 /* ------------------------------------------------------------------ */
@@ -355,6 +391,7 @@ onMounted(() => {
 })
 
 onBeforeUnmount(() => {
+  renderToken++
   if (rafId) cancelAnimationFrame(rafId)
   if (drag) onDragEnd()
 })
@@ -371,12 +408,41 @@ onBeforeUnmount(() => {
       <template v-else>Word 试卷不支持修改原卷大标题。</template>
     </template>
 
-    <div v-if="loading" class="title-loading"><Loader2 :size="18" class="spin" /> 正在加载原卷首页…</div>
+    <div v-if="loading" class="title-loading"><Loader2 :size="18" class="spin" /> 正在加载原卷…</div>
     <div v-else-if="loadError" class="title-load-error">{{ loadError }}</div>
     <div v-else class="title-layout">
       <div class="title-preview-pane">
+        <div class="title-page-nav">
+          <button
+            type="button"
+            class="btn btn-icon btn-sm"
+            title="上一页"
+            :disabled="pageLoading || viewPage <= 1"
+            @click="goToPage(viewPage - 1)"
+          >
+            <ChevronLeft :size="14" />
+          </button>
+          <span class="title-page-indicator">
+            <Loader2 v-if="pageLoading" :size="12" class="spin" />
+            第 {{ viewPage }} / {{ pageCount }} 页
+          </span>
+          <button
+            type="button"
+            class="btn btn-icon btn-sm"
+            title="下一页"
+            :disabled="pageLoading || viewPage >= pageCount"
+            @click="goToPage(viewPage + 1)"
+          >
+            <ChevronRight :size="14" />
+          </button>
+          <span v-if="form.page !== viewPage" class="title-page-hint">
+            标题在第 {{ form.page }} 页
+            <button type="button" class="title-page-action" @click="useCurrentPageAsTitle">改到这一页</button>
+          </span>
+          <span v-else class="title-page-target">标题替换页</span>
+        </div>
         <div class="title-preview-tip">
-          在预览图上拖动蓝框可移动位置，拖动右下角圆点调整大小，在框外拖动可重新框选标题区域。
+          可翻页查看整卷；在标题所在页拖动蓝框移动位置，拖动右下角圆点调整大小，在框外拖动可重新框选标题区域。
         </div>
         <div ref="surfaceRef" class="title-surface" @pointerdown="onSurfacePointerDown">
           <canvas ref="previewCanvas" class="title-canvas" />
@@ -521,6 +587,49 @@ onBeforeUnmount(() => {
 }
 .title-preview-pane {
   min-width: 0;
+}
+.title-page-nav {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+.title-page-indicator {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-width: 78px;
+  font-size: 12px;
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+}
+.title-page-target {
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: var(--accent-soft);
+  color: var(--accent-dark);
+  font-size: 11.5px;
+}
+.title-page-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11.5px;
+  color: var(--text-3);
+}
+.title-page-action {
+  padding: 2px 7px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: #fff;
+  color: var(--accent);
+  font-size: 11.5px;
+  cursor: pointer;
+}
+.title-page-action:hover {
+  border-color: var(--accent);
+  background: var(--accent-soft);
 }
 .title-preview-tip {
   margin-bottom: 8px;

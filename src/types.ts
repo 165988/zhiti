@@ -15,24 +15,29 @@ export interface Paper {
   source_type?: PaperSourceType
 }
 
-export type PaperTitleFontFamily = 'serif' | 'sans'
-export type PaperTitleAlign = 'left' | 'center' | 'right'
+export type PaperFontFamily = 'serif' | 'sans'
+export type PaperTextAlign = 'left' | 'center' | 'right'
+/** 区域替换形态：replace = 白底覆盖后写新文字；blank = 只用白底擦除 */
+export type PaperRegionMode = 'replace' | 'blank'
 
 /**
- * 原卷大标题替换：只作用于 PDF / 扫描件试卷的某一页（默认第 1 页），
- * 用白底覆盖原 bbox 区域并写入新标题，其余页面内容保持不变。
+ * 原卷任意区域替换：只作用于 PDF / 扫描件试卷的某一页，
+ * 用白底覆盖 bbox 区域后写入新文字（或仅擦除），其余内容保持不变。
  */
-export interface PaperTitleOverride {
+export interface PaperRegionOverride {
+  /** 同一试卷内唯一标识；旧大标题迁移项固定为 'title' */
+  id: string
+  mode: PaperRegionMode
   text: string
   /** 替换所在页码（1 起） */
   page: number
   /** 原卷页面上的归一化矩形 [x, y, w, h]，原点在左上角 */
   bbox: [number, number, number, number]
-  fontFamily: PaperTitleFontFamily
+  fontFamily: PaperFontFamily
   /** 字号占页面高度的比例（0.02~0.2） */
   fontSize: number
   bold: boolean
-  align: PaperTitleAlign
+  align: PaperTextAlign
   updatedAt?: string
 }
 
